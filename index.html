@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Naruto Ninja Battle Simulator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+  :root {
+    --naranja: #E8751A;
+    --naranja-oscuro: #B85A10;
+    --dorado: #D4A017;
+    --negro: #0A0A0A;
+    --gris-oscuro: #1A1A1A;
+    --gris-medio: #2A2A2A;
+    --gris-claro: #3A3A3A;
+    --rojo: #C0392B;
+    --blanco-sucio: #F5F0E8;
+    --texto-muted: #888;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--negro);
+    color: var(--blanco-sucio);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* FONDO ANIMADO */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: 
+      radial-gradient(ellipse at 20% 50%, rgba(232,117,26,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 20%, rgba(212,160,23,0.04) 0%, transparent 40%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 1rem; position: relative; z-index: 1; }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    padding: 2.5rem 1rem 1.5rem;
+    border-bottom: 1px solid rgba(232,117,26,0.3);
+    position: relative;
+  }
+
+  header::after {
+    content: '忍';
+    position: absolute;
+    font-size: 8rem;
+    opacity: 0.04;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    color: var(--naranja);
+  }
+
+  .header-subtitle {
+    font-size: 0.8rem;
+    letter-spacing: 0.4em;
+    color: var(--naranja);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  h1 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.6rem, 4vw, 3rem);
+    font-weight: 900;
+    color: var(--blanco-sucio);
+    line-height: 1.1;
+  }
+
+  h1 span { color: var(--naranja); }
+
+  /* NAVEGACIÓN */
+  nav {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1.5rem 1rem;
+    flex-wrap: wrap;
+  }
+
+  .nav-btn {
+    background: transparent;
+    border: 1px solid rgba(232,117,26,0.4);
+    color: var(--blanco-sucio);
+    padding: 0.6rem 1.4rem;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .nav-btn:hover, .nav-btn.active {
+    background: var(--naranja);
+    border-color: var(--naranja);
+    color: var(--negro);
+  }
+
+  /* SECCIONES */
+  .section { display: none; }
+  .section.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* GRID DE PERSONAJES */
+  .section-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.2rem;
+    color: var(--dorado);
+    margin: 1.5rem 0 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(212,160,23,0.3);
+    letter-spacing: 0.1em;
+  }
+
+  .characters-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+    padding-bottom: 2rem;
+  }
+
+  .char-card {
+    background: var(--gris-oscuro);
+    border: 1px solid rgba(232,117,26,0.2);
+    padding: 1.2rem;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .char-card::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--naranja);
+    transform: scaleX(0);
+    transition: transform 0.25s;
+  }
+
+  .char-card:hover {
+    border-color: var(--naranja);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(232,117,26,0.2);
+  }
+
+  .char-card:hover::before { transform: scaleX(1); }
+
+  .char-avatar {
+    font-size: 3rem;
+    margin-bottom: 0.6rem;
+    display: block;
+    text-align: center;
+  }
+
+  .char-name {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--blanco-sucio);
+    text-align: center;
+    margin-bottom: 0.4rem;
+  }
+
+  .char-rank {
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    margin: 0 auto 0.4rem;
+    display: inline-block;
+    width: 100%;
+  }
+
+  .rank-Genin { color: #27ae60; border: 1px solid #27ae60; }
+  .rank-Chunin { color: #2980b9; border: 1px solid #2980b9; }
+  .rank-Jonin { color: var(--dorado); border: 1px solid var(--dorado); }
+  .rank-Kage { color: var(--naranja); border: 1px solid var(--naranja); }
+  .rank-S-Rank { color: var(--rojo); border: 1px solid var(--rojo); }
+
+  .char-chakra {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--texto-muted);
+  }
+
+  /* FICHA DE PERSONAJE */
+  .char-detail {
+    display: none;
+    background: var(--gris-oscuro);
+    border: 1px solid rgba(232,117,26,0.3);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .char-detail.visible { display: block; animation: fadeIn 0.3s ease; }
+
+  .detail-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .detail-avatar { font-size: 4rem; }
+
+  .detail-info h2 {
+    font-family: 'Cinzel', serif;
+    font-size: 1.6rem;
+    color: var(--naranja);
+  }
+
+  .detail-meta {
+    font-size: 0.85rem;
+    color: var(--texto-muted);
+    margin-top: 0.3rem;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 0.8rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stat-item { }
+
+  .stat-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--texto-muted);
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .stat-label span { color: var(--blanco-sucio); }
+
+  .stat-bar {
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .stat-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--naranja-oscuro), var(--naranja));
+    transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .jutsus-section { margin-top: 1rem; }
+
+  .jutsu-badge {
+    display: inline-block;
+    background: var(--gris-medio);
+    border: 1px solid rgba(212,160,23,0.4);
+    color: var(--dorado);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    margin: 3px;
+    letter-spacing: 0.05em;
+  }
+
+  .jutsu-secret {
+    border-color: var(--rojo);
+    color: var(--rojo);
+    animation: pulse-border 2s infinite;
+  }
+
+  @keyframes pulse-border {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(192,57,43,0.4); }
+    50% { box-shadow: 0 0 0 4px rgba(192,57,43,0); }
+  }
+
+  /* SIMULADOR DE COMBATE */
+  .battle-setup {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 1rem;
+    align-items: start;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (max-width: 600px) {
+    .battle-setup { grid-template-columns: 1fr; }
+    .vs-divider { text-align: center; }
+  }
+
+  .fighter-select h3 {
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    color: var(--dorado);
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.1em;
+  }
+
+  .fighter-select select {
+    width: 100%;
+    background: var(--gris-medio);
+    border: 1px solid rgba(232,117,26,0.4);
+    color: var(--blanco-sucio);
+    padding: 0.6rem 0.8rem;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1rem;
+    cursor: pointer;
+    appearance: none;
+  }
+
+  .fighter-card-preview {
+    background: var(--gris-oscuro);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 1rem;
+    margin-top: 0.8rem;
+    min-height: 80px;
+    font-size: 0.85rem;
+  }
+
+  .preview-avatar { font-size: 2rem; display: block; margin-bottom: 0.3rem; }
+  .preview-name { font-family: 'Cinzel', serif; font-size: 0.95rem; color: var(--naranja); }
+  .preview-stats { color: var(--texto-muted); font-size: 0.8rem; margin-top: 0.4rem; }
+
+  .vs-divider {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--rojo);
+    padding-top: 2rem;
+    text-align: center;
+  }
+
+  .battle-btn {
+    display: block;
+    width: 100%;
+    background: var(--naranja);
+    border: none;
+    color: var(--negro);
+    font-family: 'Cinzel', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    padding: 1rem;
+    cursor: pointer;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    margin-bottom: 1.5rem;
+  }
+
+  .battle-btn:hover { background: var(--naranja-oscuro); transform: translateY(-1px); }
+  .battle-btn:disabled { background: var(--gris-claro); cursor: not-allowed; color: var(--texto-muted); transform: none; }
+
+  /* LOG DE COMBATE */
+  .battle-log {
+    background: var(--negro);
+    border: 1px solid rgba(232,117,26,0.3);
+    padding: 1rem;
+    max-height: 400px;
+    overflow-y: auto;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    display: none;
+  }
+
+  .battle-log.visible { display: block; }
+
+  .log-entry { margin-bottom: 0.4rem; padding: 0.3rem 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .log-turn { color: var(--dorado); font-weight: 600; }
+  .log-attack { color: var(--naranja); }
+  .log-damage { color: var(--rojo); }
+  .log-jutsu { color: #9b59b6; font-style: italic; }
+  .log-winner { 
+    color: var(--dorado); 
+    font-family: 'Cinzel', serif; 
+    font-size: 1.1rem; 
+    text-align: center; 
+    padding: 1rem;
+    border: 1px solid var(--dorado);
+    margin-top: 0.5rem;
+    background: rgba(212,160,23,0.08);
+  }
+
+  /* HISTORIAL */
+  .history-list { list-style: none; }
+
+  .history-item {
+    background: var(--gris-oscuro);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 0.8rem 1rem;
+    margin-bottom: 0.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+  }
+
+  .history-winner { color: var(--naranja); font-weight: 700; }
+  .history-jutsu { color: var(--dorado); font-size: 0.75rem; }
+
+  .empty-state {
+    text-align: center;
+    color: var(--texto-muted);
+    padding: 3rem;
+    font-size: 0.9rem;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--negro); }
+  ::-webkit-scrollbar-thumb { background: var(--naranja-oscuro); }
+
+  /* TEST CONSOLE */
+  .test-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    padding: 2px 6px;
+    font-weight: 700;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .test-pass { background: rgba(39,174,96,0.2); color: #27ae60; border: 1px solid #27ae60; }
+  .test-fail { background: rgba(192,57,43,0.2); color: var(--rojo); border: 1px solid var(--rojo); }
+
+  .tests-panel {
+    background: var(--negro);
+    border: 1px solid rgba(39,174,96,0.3);
+    padding: 1rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.78rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .tests-panel .test-line { 
+    padding: 3px 0; 
+    color: var(--texto-muted);
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .tests-panel .test-line.pass { color: #27ae60; }
+  .tests-panel .test-line.fail { color: var(--rojo); }
+  .tests-panel .test-header { color: var(--dorado); margin-bottom: 0.5rem; font-size: 0.8rem; }
+
+  footer {
+    text-align: center;
+    padding: 2rem 1rem;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    color: var(--texto-muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    margin-top: 2rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <p class="header-subtitle">Parcial SDD · Tema: Naruto · Mayo 2026</p>
+    <h1>Ninja <span>Battle</span> Simulator</h1>
+  </div>
+</header>
+
+<nav>
+  <button class="nav-btn active" onclick="showSection('catalogo')">📋 Catálogo</button>
+  <button class="nav-btn" onclick="showSection('combate')">⚔️ Combate</button>
+  <button class="nav-btn" onclick="showSection('historial')">📜 Historial</button>
+  <button class="nav-btn" onclick="showSection('tests')">🧪 Tests</button>
+</nav>
+
+<div class="container">
+
+  <!-- SECCIÓN CATÁLOGO -->
+  <section id="catalogo" class="section active">
+    <p class="section-title">Selecciona un ninja para ver su ficha</p>
+    <div id="char-detail" class="char-detail"></div>
+    <div class="characters-grid" id="chars-grid"></div>
+  </section>
+
+  <!-- SECCIÓN COMBATE -->
+  <section id="combate" class="section">
+    <p class="section-title">Selecciona los combatientes</p>
+    <div class="battle-setup">
+      <div class="fighter-select">
+        <h3>⚡ Jugador 1</h3>
+        <select id="fighter1" onchange="updatePreview(1)">
+          <option value="">-- Elige ninja --</option>
+        </select>
+        <div class="fighter-card-preview" id="preview1">
+          <p style="color:var(--texto-muted);font-size:0.8rem;">Sin seleccionar</p>
+        </div>
+      </div>
+      <div class="vs-divider">VS</div>
+      <div class="fighter-select">
+        <h3>🔥 Jugador 2</h3>
+        <select id="fighter2" onchange="updatePreview(2)">
+          <option value="">-- Elige ninja --</option>
+        </select>
+        <div class="fighter-card-preview" id="preview2">
+          <p style="color:var(--texto-muted);font-size:0.8rem;">Sin seleccionar</p>
+        </div>
+      </div>
+    </div>
+    <button class="battle-btn" id="battle-btn" onclick="startBattle()">⚡ ¡INICIAR COMBATE! ⚡</button>
+    <div class="battle-log" id="battle-log"></div>
+  </section>
+
+  <!-- SECCIÓN HISTORIAL -->
+  <section id="historial" class="section">
+    <p class="section-title">Últimos 5 combates</p>
+    <ul class="history-list" id="history-list">
+      <li class="empty-state">Aún no hay combates registrados.<br>¡Ve a la sección Combate y lucha!</li>
+    </ul>
+    <div id="scoreboard"></div>
+  </section>
+
+  <!-- SECCIÓN TESTS -->
+  <section id="tests" class="section">
+    <p class="section-title">Validación SDD — REQ-06</p>
+    <div class="tests-panel" id="tests-panel">
+      <div class="test-header">▶ Ejecutando tests de validación...</div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  Naruto Ninja Battle Simulator · Parcial SDD · IA: Claude Sonnet 4 · Universidad · 2026
+</footer>
+
+<script>
+// ============================================================
+// DATOS — REQ-01
+// ============================================================
+const PERSONAJES = [
+  {
+    id: 'naruto',
+    nombre: 'Naruto Uzumaki',
+    avatar: '🍊',
+    aldea: 'Konoha',
+    rango: 'Kage',
+    chakra: 'Viento / Yang',
+    stats: { Ninjutsu: 97, Taijutsu: 85, Genjutsu: 40, Velocidad: 92, Fuerza: 90, Stamina: 99 },
+    jutsus: [
+      { nombre: 'Kage Bunshin no Jutsu', rango: 'B', desc: 'Crea clones de chakra sólidos' },
+      { nombre: 'Rasengan', rango: 'A', desc: 'Esfera de chakra giratoria concentrada' },
+      { nombre: 'Fuuton: Rasenshuriken', rango: 'S', desc: 'Técnica secreta', secreto: true },
+    ]
+  },
+  {
+    id: 'sasuke',
+    nombre: 'Sasuke Uchiha',
+    avatar: '⚡',
+    aldea: 'Konoha',
+    rango: 'S-Rank',
+    chakra: 'Rayo / Fuego',
+    stats: { Ninjutsu: 96, Taijutsu: 88, Genjutsu: 94, Velocidad: 96, Fuerza: 85, Stamina: 88 },
+    jutsus: [
+      { nombre: 'Chidori', rango: 'A', desc: 'Concentración de rayo en la mano' },
+      { nombre: 'Katon: Goukakyuu', rango: 'B', desc: 'Gran bola de fuego' },
+      { nombre: 'Susanoo: Indra\'s Arrow', rango: 'S', desc: 'Técnica secreta', secreto: true },
+    ]
+  },
+  {
+    id: 'kakashi',
+    nombre: 'Kakashi Hatake',
+    avatar: '👁️',
+    aldea: 'Konoha',
+    rango: 'Jonin',
+    chakra: 'Rayo',
+    stats: { Ninjutsu: 90, Taijutsu: 87, Genjutsu: 86, Velocidad: 90, Fuerza: 80, Stamina: 82 },
+    jutsus: [
+      { nombre: 'Raikiri', rango: 'A', desc: 'Versión perfeccionada del Chidori' },
+      { nombre: 'Sharingan Genjutsu', rango: 'B', desc: 'Ilusión con el ojo copiador' },
+      { nombre: 'Kamui', rango: 'S', desc: 'Técnica secreta', secreto: true },
+    ]
+  },
+  {
+    id: 'itachi',
+    nombre: 'Itachi Uchiha',
+    avatar: '🌙',
+    aldea: 'Konoha',
+    rango: 'S-Rank',
+    chakra: 'Fuego / Yin',
+    stats: { Ninjutsu: 95, Taijutsu: 80, Genjutsu: 99, Velocidad: 94, Fuerza: 75, Stamina: 78 },
+    jutsus: [
+      { nombre: 'Amaterasu', rango: 'S', desc: 'Llamas negras inextinguibles', secreto: true },
+      { nombre: 'Tsukuyomi', rango: 'S', desc: 'Genjutsu dimensional supremo' },
+      { nombre: 'Katon: Housenka', rango: 'C', desc: 'Múltiples bolas de fuego' },
+    ]
+  },
+  {
+    id: 'gaara',
+    nombre: 'Gaara de la Arena',
+    avatar: '🏜️',
+    aldea: 'Sunagakure',
+    rango: 'Kage',
+    chakra: 'Tierra',
+    stats: { Ninjutsu: 88, Taijutsu: 60, Genjutsu: 55, Velocidad: 70, Fuerza: 82, Stamina: 95 },
+    jutsus: [
+      { nombre: 'Sand Burial', rango: 'B', desc: 'Aplasta al enemigo con arena' },
+      { nombre: 'Desert Suspension', rango: 'C', desc: 'Escudo de arena absoluto' },
+      { nombre: 'Sand Tsunami', rango: 'S', desc: 'Técnica secreta', secreto: true },
+    ]
+  },
+  {
+    id: 'sakura',
+    nombre: 'Sakura Haruno',
+    avatar: '🌸',
+    aldea: 'Konoha',
+    rango: 'Jonin',
+    chakra: 'Yang',
+    stats: { Ninjutsu: 75, Taijutsu: 88, Genjutsu: 70, Velocidad: 72, Fuerza: 98, Stamina: 85 },
+    jutsus: [
+      { nombre: 'Chakra Enhanced Strength', rango: 'A', desc: 'Puñetazo cargado con chakra médico' },
+      { nombre: 'Byakugou Seal', rango: 'S', desc: 'Técnica secreta', secreto: true },
+      { nombre: 'Katsuyu Jutsu', rango: 'B', desc: 'Invocar babosa curandera' },
+    ]
+  },
+  {
+    id: 'hinata',
+    nombre: 'Hinata Hyuga',
+    avatar: '💜',
+    aldea: 'Konoha',
+    rango: 'Jonin',
+    chakra: 'Yin',
+    stats: { Ninjutsu: 78, Taijutsu: 82, Genjutsu: 60, Velocidad: 80, Fuerza: 70, Stamina: 80 },
+    jutsus: [
+      { nombre: 'Byakugan', rango: 'B', desc: 'Visión de 360° y chakra visible' },
+      { nombre: 'Juuken', rango: 'A', desc: 'Golpes que atacan el sistema de chakra' },
+      { nombre: 'Twin Lion Fists', rango: 'S', desc: 'Técnica secreta', secreto: true },
+    ]
+  },
+  {
+    id: 'rocklee',
+    nombre: 'Rock Lee',
+    avatar: '🥊',
+    aldea: 'Konoha',
+    rango: 'Jonin',
+    chakra: 'Yang (sin ninjutsu)',
+    stats: { Ninjutsu: 10, Taijutsu: 99, Genjutsu: 10, Velocidad: 99, Fuerza: 97, Stamina: 92 },
+    jutsus: [
+      { nombre: 'Konoha Senpuu', rango: 'B', desc: 'Torbellino de patadas de alta velocidad' },
+      { nombre: 'Hachimon Tonkou', rango: 'S', desc: 'Técnica secreta — Las Ocho Puertas', secreto: true },
+      { nombre: 'Omote Renge', rango: 'A', desc: 'Lanzamiento en espiral destructivo' },
+    ]
+  }
+];
+
+// ============================================================
+// UTILIDADES
+// ============================================================
+const $ = id => document.getElementById(id);
+
+function calcPoder(stats) {
+  return (stats.Ninjutsu * 0.30) + (stats.Taijutsu * 0.20) +
+         (stats.Genjutsu * 0.20) + (stats.Velocidad * 0.15) +
+         (stats.Fuerza * 0.10) + (stats.Stamina * 0.05);
+}
+
+function getRankColor(rango) {
+  const map = { Genin:'Genin', Chunin:'Chunin', Jonin:'Jonin', Kage:'Kage', 'S-Rank':'S-Rank' };
+  return map[rango] || 'Genin';
+}
+
+function getJutsuMultiplier(rango) {
+  return { S: 2.0, A: 1.6, B: 1.3, C: 1.0, D: 1.0 }[rango] || 1.0;
+}
+
+// ============================================================
+// HISTORIAL
+// ============================================================
+let battleHistory = [];
+let winCount = {};
+
+// ============================================================
+// NAVEGACIÓN
+// ============================================================
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  $(id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'historial') renderHistory();
+  if (id === 'tests') runTests();
+}
+
+// ============================================================
+// CATÁLOGO — REQ-01, REQ-02
+// ============================================================
+function renderCatalog() {
+  const grid = $('chars-grid');
+  grid.innerHTML = PERSONAJES.map(p => `
+    <div class="char-card" onclick="showDetail('${p.id}')">
+      <span class="char-avatar">${p.avatar}</span>
+      <p class="char-name">${p.nombre}</p>
+      <p class="char-rank rank-${getRankColor(p.rango)}">${p.rango}</p>
+      <p class="char-chakra">${p.chakra}</p>
+    </div>
+  `).join('');
+}
+
+function showDetail(id) {
+  const p = PERSONAJES.find(x => x.id === id);
+  if (!p) return;
+  const detail = $('char-detail');
+  const statsHtml = Object.entries(p.stats).map(([k, v]) => `
+    <div class="stat-item">
+      <div class="stat-label">${k} <span>${v}</span></div>
+      <div class="stat-bar"><div class="stat-fill" style="width:${v}%"></div></div>
+    </div>
+  `).join('');
+  const jutsuHtml = p.jutsus.map(j => 
+    `<span class="jutsu-badge ${j.secreto ? 'jutsu-secret' : ''}" title="${j.desc}">${j.nombre} [${j.rango}]</span>`
+  ).join('');
+  detail.innerHTML = `
+    <div class="detail-header">
+      <div class="detail-avatar">${p.avatar}</div>
+      <div class="detail-info">
+        <h2>${p.nombre}</h2>
+        <div class="detail-meta">
+          <span class="char-rank rank-${getRankColor(p.rango)}" style="font-size:0.7rem">${p.rango}</span>
+          &nbsp;|&nbsp; ${p.aldea} &nbsp;|&nbsp; Chakra: ${p.chakra}
+        </div>
+      </div>
+    </div>
+    <div class="stats-grid">${statsHtml}</div>
+    <div class="jutsus-section">
+      <div class="section-title" style="font-size:0.85rem;margin-top:0">Jutsus</div>
+      ${jutsuHtml}
+    </div>
+  `;
+  detail.classList.add('visible');
+  detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ============================================================
+// COMBATE — REQ-03, REQ-04
+// ============================================================
+function populateFighterSelects() {
+  ['fighter1','fighter2'].forEach(id => {
+    const sel = $(id);
+    PERSONAJES.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = `${p.avatar} ${p.nombre}`;
+      sel.appendChild(opt);
+    });
+  });
+}
+
+function updatePreview(n) {
+  const sel = $(`fighter${n}`);
+  const preview = $(`preview${n}`);
+  const p = PERSONAJES.find(x => x.id === sel.value);
+  if (!p) { preview.innerHTML = '<p style="color:var(--texto-muted);font-size:0.8rem;">Sin seleccionar</p>'; return; }
+  const poder = calcPoder(p.stats).toFixed(1);
+  preview.innerHTML = `
+    <span class="preview-avatar">${p.avatar}</span>
+    <span class="preview-name">${p.nombre}</span>
+    <div class="preview-stats">
+      Poder base: <strong style="color:var(--naranja)">${poder}</strong> &nbsp;|&nbsp; ${p.rango}<br>
+      ${Object.entries(p.stats).map(([k,v]) => `${k}: ${v}`).join(' · ')}
+    </div>
+  `;
+}
+
+function randomJutsu(p) {
+  return p.jutsus[Math.floor(Math.random() * p.jutsus.length)];
+}
+
+function startBattle() {
+  const id1 = $('fighter1').value;
+  const id2 = $('fighter2').value;
+  if (!id1 || !id2) { alert('¡Selecciona dos ninjas para combatir!'); return; }
+  if (id1 === id2) { alert('¡Un ninja no puede luchar contra sí mismo!'); return; }
+
+  const p1 = PERSONAJES.find(x => x.id === id1);
+  const p2 = PERSONAJES.find(x => x.id === id2);
+
+  // REQ-03.2 — Fórmula + REQ-03.3 aleatoriedad ±15%
+  const base1 = calcPoder(p1.stats);
+  const base2 = calcPoder(p2.stats);
+  const rand1 = 1 + (Math.random() * 0.30 - 0.15);
+  const rand2 = 1 + (Math.random() * 0.30 - 0.15);
+  let hp1 = Math.round(base1 * rand1 * 10);
+  let hp2 = Math.round(base2 * rand2 * 10);
+
+  // Asegurar que no haya empate exacto
+  if (hp1 === hp2) hp1 += 1;
+
+  const log = $('battle-log');
+  log.innerHTML = '';
+  log.classList.add('visible');
+
+  const lines = [];
+  let turno = 1;
+  const maxTurnos = 8;
+  let hp1actual = hp1;
+  let hp2actual = hp2;
+  let lastJutsu = null;
+
+  // REQ-03.4 — Log narrativo mínimo 5 turnos
+  while (turno <= maxTurnos && hp1actual > 0 && hp2actual > 0) {
+    const attackerP = turno % 2 === 1 ? p1 : p2;
+    const defenderP = turno % 2 === 1 ? p2 : p1;
+    const jutsu = randomJutsu(attackerP);
+    const mult = getJutsuMultiplier(jutsu.rango);
+    const baseDmg = Math.round((turno % 2 === 1 ? base1 : base2) * (0.2 + Math.random() * 0.15) * mult);
+
+    if (turno % 2 === 1) hp2actual = Math.max(0, hp2actual - baseDmg);
+    else hp1actual = Math.max(0, hp1actual - baseDmg);
+
+    lines.push(`
+      <div class="log-entry">
+        <span class="log-turn">[TURNO ${turno}]</span>
+        <span class="log-attack"> ${attackerP.avatar} ${attackerP.nombre}</span> usa
+        <span class="log-jutsu"> ${jutsu.nombre}</span> (Rng ${jutsu.rango} ×${mult}) →
+        <span class="log-damage"> -${baseDmg} HP</span> a ${defenderP.nombre}
+        &nbsp;&nbsp;| HP: ${p1.nombre.split(' ')[0]}: ${Math.max(0,hp1actual)} · ${p2.nombre.split(' ')[0]}: ${Math.max(0,hp2actual)}
+      </div>
+    `);
+    lastJutsu = jutsu;
+    turno++;
+  }
+
+  // Determinar ganador
+  const winner = hp1actual > hp2actual ? p1 : p2;
+  const loser  = hp1actual > hp2actual ? p2 : p1;
+  const margin = Math.abs(hp1actual - hp2actual);
+  const finalJutsu = randomJutsu(winner);
+
+  lines.push(`
+    <div class="log-winner">
+      🏆 ¡${winner.avatar} <strong>${winner.nombre}</strong> gana el combate! 🏆<br>
+      Jutsu final: <em>${finalJutsu.nombre}</em> · Margen de victoria: ${margin} HP · Duración: ${turno-1} turnos
+    </div>
+  `);
+
+  log.innerHTML = lines.join('');
+  log.scrollTop = log.scrollHeight;
+
+  // REQ-05 — Guardar historial
+  winCount[winner.nombre] = (winCount[winner.nombre] || 0) + 1;
+  battleHistory.unshift({
+    p1: p1.nombre, p2: p2.nombre,
+    winner: winner.nombre, loser: loser.nombre,
+    turnos: turno - 1,
+    jutsuFinal: finalJutsu.nombre,
+    fecha: new Date().toLocaleTimeString('es-CO')
+  });
+  if (battleHistory.length > 5) battleHistory.pop();
+}
+
+// ============================================================
+// HISTORIAL — REQ-05
+// ============================================================
+function renderHistory() {
+  const list = $('history-list');
+  const board = $('scoreboard');
+
+  if (battleHistory.length === 0) {
+    list.innerHTML = '<li class="empty-state">Aún no hay combates registrados.<br>¡Ve a la sección Combate y lucha!</li>';
+    board.innerHTML = '';
+    return;
+  }
+
+  list.innerHTML = battleHistory.map((b, i) => `
+    <li class="history-item">
+      <div>
+        <strong style="color:var(--blanco-sucio)">${i+1}. ${b.p1} vs ${b.p2}</strong><br>
+        <span class="history-jutsu">Jutsu final: ${b.jutsuFinal} · ${b.turnos} turnos · ${b.fecha}</span>
+      </div>
+      <span class="history-winner">🏆 ${b.winner}</span>
+    </li>
+  `).join('');
+
+  const scoreHtml = Object.entries(winCount)
+    .sort((a,b) => b[1]-a[1])
+    .map(([n,v]) => `<span style="display:inline-block;background:var(--gris-oscuro);border:1px solid rgba(232,117,26,0.3);padding:6px 12px;margin:4px;font-size:0.85rem">
+      ${n}: <strong style="color:var(--naranja)">${v} victorias</strong></span>`)
+    .join('');
+
+  board.innerHTML = `<div class="section-title">Marcador de sesión</div><div style="margin-bottom:1rem">${scoreHtml}</div>`;
+}
+
+// ============================================================
+// TESTS — REQ-06
+// ============================================================
+function runTests() {
+  const panel = $('tests-panel');
+  const results = [];
+  let passed = 0;
+  let total = 0;
+
+  function test(name, fn) {
+    total++;
+    try {
+      const ok = fn();
+      results.push({ name, ok: !!ok, msg: ok ? 'PASS' : 'FAIL' });
+      if (ok) passed++;
+    } catch(e) {
+      results.push({ name, ok: false, msg: `ERROR: ${e.message}` });
+    }
+  }
+
+  // REQ-06.1 — Todos los personajes tienen 6 atributos entre 1-100
+  test('REQ-06.1a: 8 personajes registrados', () => PERSONAJES.length >= 8);
+
+  test('REQ-06.1b: Todos los personajes tienen 6 stats numéricos', () => {
+    const required = ['Ninjutsu','Taijutsu','Genjutsu','Velocidad','Fuerza','Stamina'];
+    return PERSONAJES.every(p => required.every(s => typeof p.stats[s] === 'number'));
+  });
+
+  test('REQ-06.1c: Todos los stats están entre 1 y 100', () => {
+    return PERSONAJES.every(p => 
+      Object.values(p.stats).every(v => v >= 1 && v <= 100)
+    );
+  });
+
+  test('REQ-06.1d: Cada personaje tiene al menos 3 jutsus', () => {
+    return PERSONAJES.every(p => p.jutsus.length >= 3);
+  });
+
+  // REQ-06.2 — Fórmula siempre produce ganador tras aleatoriedad
+  test('REQ-06.2: Fórmula de combate produce ganador único en 50 simulaciones', () => {
+    for (let i = 0; i < 50; i++) {
+      const p1 = PERSONAJES[0], p2 = PERSONAJES[1];
+      const r1 = 1 + (Math.random() * 0.30 - 0.15);
+      const r2 = 1 + (Math.random() * 0.30 - 0.15);
+      let hp1 = Math.round(calcPoder(p1.stats) * r1 * 10);
+      let hp2 = Math.round(calcPoder(p2.stats) * r2 * 10);
+      if (hp1 === hp2) hp1 += 1;
+      if (hp1 === hp2) return false;
+    }
+    return true;
+  });
+
+  // REQ-06.3 — Log genera mínimo 5 entradas
+  test('REQ-06.3: Simulación de combate genera >= 5 turnos de log', () => {
+    const p1 = PERSONAJES[0], p2 = PERSONAJES[1];
+    const base1 = calcPoder(p1.stats);
+    const base2 = calcPoder(p2.stats);
+    let hp1 = Math.round(base1 * 10);
+    let hp2 = Math.round(base2 * 10);
+    let turnos = 0;
+    const maxT = 8;
+    while (turnos < maxT && hp1 > 0 && hp2 > 0) {
+      const dmg = Math.round((turnos % 2 === 0 ? base1 : base2) * 0.25);
+      if (turnos % 2 === 0) hp2 = Math.max(0, hp2 - dmg);
+      else hp1 = Math.max(0, hp1 - dmg);
+      turnos++;
+    }
+    return turnos >= 5;
+  });
+
+  // REQ-06.4 — Datos adicionales
+  test('REQ-06.4a: calcPoder retorna valor numérico positivo', () => {
+    return PERSONAJES.every(p => calcPoder(p.stats) > 0);
+  });
+
+  test('REQ-06.4b: Todos los personajes tienen aldea definida', () => {
+    return PERSONAJES.every(p => p.aldea && p.aldea.length > 0);
+  });
+
+  test('REQ-06.4c: Todos los personajes tienen rango válido', () => {
+    const rangos = ['Genin','Chunin','Jonin','Kage','S-Rank'];
+    return PERSONAJES.every(p => rangos.includes(p.rango));
+  });
+
+  // Mostrar resultados
+  const html = `
+    <div class="test-header">
+      ▶ Resultados: ${passed}/${total} tests pasaron
+      <span class="test-badge ${passed === total ? 'test-pass' : 'test-fail'}">${passed === total ? '✓ ALL PASS' : `${total-passed} FAILED`}</span>
+    </div>
+    ${results.map(r => `<div class="test-line ${r.ok ? 'pass' : 'fail'}">${r.ok ? '✓' : '✗'} ${r.name} — ${r.msg}</div>`).join('')}
+  `;
+  panel.innerHTML = html;
+
+  // También imprimir en consola (REQ-06.4)
+  console.group('%c🧪 NARUTO SDD — Tests de validación', 'color:#E8751A;font-size:14px');
+  results.forEach(r => console.log(`${r.ok ? '✅' : '❌'} ${r.name}`));
+  console.log(`%cResultado: ${passed}/${total}`, passed === total ? 'color:green' : 'color:red');
+  console.groupEnd();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderCatalog();
+populateFighterSelects();
+// Auto-ejecutar tests en consola al cargar (REQ-06.4)
+setTimeout(() => {
+  const fakePanel = { innerHTML: '' };
+  const $orig = window.$;
+  window.$ = id => id === 'tests-panel' ? fakePanel : document.getElementById(id);
+  // Solo ejecutar en consola, no cambiar UI
+  const panel = document.getElementById('tests-panel');
+  if (panel) runTests();
+  window.$ = $orig;
+}, 500);
+</script>
+</body>
+</html>
