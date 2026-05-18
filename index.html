@@ -480,7 +480,7 @@
 <header>
   <div class="container">
     <p class="header-subtitle">Parcial SDD · Tema: Naruto · Mayo 2026</p>
-    <h1>Ninja <span>Battle</span> Simulator</h1>
+    <h1>Naruto Ninja <span>Battle</span> Simulator</h1>
   </div>
 </header>
 
@@ -1014,15 +1014,7 @@ function runTests() {
 renderCatalog();
 populateFighterSelects();
 // Auto-ejecutar tests en consola al cargar (REQ-06.4)
-setTimeout(() => {
-  const fakePanel = { innerHTML: '' };
-  const $orig = window.$;
-  window.$ = id => id === 'tests-panel' ? fakePanel : document.getElementById(id);
-  // Solo ejecutar en consola, no cambiar UI
-  const panel = document.getElementById('tests-panel');
-  if (panel) runTests();
-  window.$ = $orig;
-}, 500);
+setTimeout(() => runTests(), 500);
 </script>
 </body>
 </html>
